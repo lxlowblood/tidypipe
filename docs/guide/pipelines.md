@@ -9,10 +9,10 @@ from tidypipe import _, filter, mutate, select
 
 clean = filter(_.age >= 18) >> mutate(adult=True) >> select("name", "adult")
 
-print(clean)          # numbered list of steps
+print(clean)  # numbered list of steps
 pandas_out = pdf >> clean
 spark_out = sdf >> clean
-clean_and_more = clean >> select("name")   # pipelines compose
+clean_and_more = clean >> select("name")  # pipelines compose
 ```
 
 ## `pipe`: any function
@@ -22,7 +22,7 @@ clean_and_more = clean >> select("name")   # pipelines compose
 ```python
 from tidypipe import pipe
 
-"b,a,c" >> pipe(str.split, ",") >> pipe(sorted)    # ['a', 'b', 'c']
+"b,a,c" >> pipe(str.split, ",") >> pipe(sorted)  # ['a', 'b', 'c']
 df >> pipe(pd.DataFrame.describe)
 ```
 

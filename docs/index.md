@@ -53,11 +53,13 @@ df >> filter(_.age >= 18) >> group_by("city") >> summarize(n=_.name.count())
 
     from tidypipe import _, arrange, desc, filter, group_by, mutate, summarize
 
-    df = pd.DataFrame({
-        "name": ["Alice", "Bob", "Carol", "Dave"],
-        "city": ["NY", "NY", "LA", "LA"],
-        "age": [17, 25, 32, 40],
-    })
+    df = pd.DataFrame(
+        {
+            "name": ["Alice", "Bob", "Carol", "Dave"],
+            "city": ["NY", "NY", "LA", "LA"],
+            "age": [17, 25, 32, 40],
+        }
+    )
 
     result = (
         df
@@ -77,11 +79,13 @@ df >> filter(_.age >= 18) >> group_by("city") >> summarize(n=_.name.count())
 
     from tidypipe import _, arrange, desc, filter, group_by, mutate, summarize
 
-    df = pl.DataFrame({
-        "name": ["Alice", "Bob", "Carol", "Dave"],
-        "city": ["NY", "NY", "LA", "LA"],
-        "age": [17, 25, 32, 40],
-    })
+    df = pl.DataFrame(
+        {
+            "name": ["Alice", "Bob", "Carol", "Dave"],
+            "city": ["NY", "NY", "LA", "LA"],
+            "age": [17, 25, 32, 40],
+        }
+    )
 
     result = (
         df

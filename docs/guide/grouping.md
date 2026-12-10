@@ -17,7 +17,9 @@ import pandas as pd
 
 from tidypipe import _, filter, group_by, mutate, ungroup
 
-scores = pd.DataFrame({"team": ["A", "A", "B", "B"], "player": ["Ann", "Ben", "Cid", "Dot"], "pts": [10, 30, 20, 5]})
+scores = pd.DataFrame(
+    {"team": ["A", "A", "B", "B"], "player": ["Ann", "Ben", "Cid", "Dot"], "pts": [10, 30, 20, 5]}
+)
 
 best = scores >> group_by("team") >> filter(_.pts == _.pts.max()) >> ungroup()
 share = scores >> group_by("team") >> mutate(share=_.pts / _.pts.sum()) >> ungroup()
