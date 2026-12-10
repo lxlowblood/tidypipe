@@ -2,6 +2,8 @@
 
 R style pipes (`%>%`) and dplyr verbs for Python. **One syntax, the same code on pandas, Polars and PySpark.**
 
+📖 Documentation: https://lxlowblood.github.io/tidypipe/
+
 ```python
 from tidypipe import _, arrange, case_when, desc, filter, group_by, mutate, peek, summarize
 
@@ -98,6 +100,8 @@ uv run ruff check && uv run pyright && uv run pytest
 ```
 
 PySpark tests need Java 17+.
+
+Docs preview: `uv run --group docs zensical serve`, then open http://localhost:8000.
 
 ## License
 

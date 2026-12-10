@@ -173,18 +173,22 @@ def join(
 
 
 def left_join(other: Any, on: str | Sequence[str] | None = None) -> Step:
+    """Keep every row of the left frame, like ``dplyr::left_join``."""
     return join(other, on=on, how="left")
 
 
 def inner_join(other: Any, on: str | Sequence[str] | None = None) -> Step:
+    """Keep only rows with a match in both frames, like ``dplyr::inner_join``."""
     return join(other, on=on, how="inner")
 
 
 def full_join(other: Any, on: str | Sequence[str] | None = None) -> Step:
+    """Keep every row from both frames, like ``dplyr::full_join``."""
     return join(other, on=on, how="full")
 
 
 def anti_join(other: Any, on: str | Sequence[str] | None = None) -> Step:
+    """Keep left rows that have no match in ``other``, like ``dplyr::anti_join``."""
     return join(other, on=on, how="anti")
 
 

@@ -41,6 +41,10 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+docs = [
+    "mkdocstrings-python>=2.0.11",
+    "zensical>=0.1.6",
+]
 
 [project.urls]
 Repository = "https://github.com/lxlowblood/tidypipe"
