@@ -34,7 +34,7 @@ df >> mutate(source="crm", active=True)
 import narwhals.selectors as ncs
 from tidypipe import across
 
-df >> mutate(across(["qty", "price"], lambda c: c.round(1)))          # replace in place
+df >> mutate(across(["qty", "price"], lambda c: c.round(1)))  # replace in place
 df >> group_by("store") >> summarize(across(["qty", "price"], ["min", "max"]))
 # columns: store, qty_min, price_min, qty_max, price_max
 df >> summarize(across(ncs.numeric(), {"avg": "mean"}, names="{fn}_{col}"))

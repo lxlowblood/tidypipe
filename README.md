@@ -91,9 +91,9 @@ words = "b,a,c" >> pipe(str.split, ",") >> pipe(sorted)  # ['a', 'b', 'c']
 Like magrittr's `.`, a bare `_` in the arguments marks where the data goes (also inside a list, tuple or dict). Without `_`, the data is the first argument:
 
 ```python
-2 >> pipe(pow, 10, _)                  # pow(10, 2) = 100
-df >> pipe(pd.concat, [history, _])    # pd.concat([history, df])
-df >> pipe(model.fit, X=_, y=labels)   # keyword works too
+2 >> pipe(pow, 10, _)  # pow(10, 2) = 100
+df >> pipe(pd.concat, [history, _])  # pd.concat([history, df])
+df >> pipe(model.fit, X=_, y=labels)  # keyword works too
 ```
 
 ## Debugging
