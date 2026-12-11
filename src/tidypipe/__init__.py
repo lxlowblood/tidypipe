@@ -3,7 +3,7 @@
 from importlib.metadata import version
 
 from ._core import Pipeline, Step, pipe, tap
-from ._expr import _, case_when, desc, if_else
+from ._expr import _, across, case_when, desc, if_else
 from ._verbs import (
     Grouped,
     anti_join,
@@ -19,6 +19,8 @@ from ._verbs import (
     left_join,
     mutate,
     peek,
+    pull,
+    relocate,
     rename,
     select,
     slice_head,
@@ -34,6 +36,7 @@ __all__ = [
     "Step",
     "_",
     "__version__",
+    "across",
     "anti_join",
     "arrange",
     "case_when",
@@ -51,6 +54,8 @@ __all__ = [
     "mutate",
     "peek",
     "pipe",
+    "pull",
+    "relocate",
     "rename",
     "select",
     "slice_head",

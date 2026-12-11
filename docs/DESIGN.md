@@ -38,14 +38,16 @@ out = (
 
 ## Resolved
 1. `filter` shadows the builtin on import; `filter_` alias exported too.
-2. magrittr `.` placeholder for `pipe()` deferred to v0.2.
+2. magrittr `.` placeholder (v0.2): the bare `_` object in `pipe`/`tap` arguments, also nested in list/tuple/dict. Reusing `_` keeps one symbol to learn; `.` is not a valid Python name.
 3. Ctrl+Shift+M shortcut ships as editor config snippets (docs/shortcuts.md), no extension.
 4. Grouping is carried by a small `Grouped` wrapper; `mutate`/`filter` on it become window expressions (`.over`), `summarize`/`count`/`ungroup` drop it.
 5. Non expression keyword values in `mutate`/`select`/`summarize` are literals (dplyr semantics).
 
-## Ideas for v0.2
-- magrittr style placeholder in `pipe()`
-- `pull`, `slice_tail`, `relocate`, `across`
+6. `across` (v0.2) returns a list of Narwhals expressions; `select`, `mutate` and `summarize` flatten lists. Naming uses `.name.map`, which works on every backend.
+7. `pull` (v0.2) returns a native Series; lazy frames are collected (Polars first, else pandas).
+
+## Ideas for later
+- `slice_tail` (needs a lazy friendly approach for Spark)
 - JupyterLab extension if the settings snippet proves fragile
 
 ## Known risk

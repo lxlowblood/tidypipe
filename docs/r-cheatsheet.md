@@ -18,6 +18,11 @@
 | `ungroup()` | `ungroup()` |
 | `left_join(b, by = "k")` | `left_join(b, on="k")` |
 | `inner_join`, `full_join`, `anti_join` | same names |
+| `df %>% f(y, .)` | `df >> pipe(f, y, _)` |
+| `mutate(across(c(a, b), ~ .x * 2))` | `mutate(across(["a", "b"], lambda c: c * 2))` |
+| `summarise(across(where(is.numeric), list(min = min, max = max)))` | `summarize(across(ncs.numeric(), ["min", "max"]))` |
+| `pull(x)` | `pull("x")` |
+| `relocate(x, .after = y)` | `relocate("x", after="y")` |
 | `case_when(x > 1 ~ "a", TRUE ~ "b")` | `case_when((_.x > 1, "a"), default="b")` |
 | `ifelse(x > 1, "a", "b")` | `if_else(_.x > 1, "a", "b")` |
 | `n()` | `_.col.count()` or `count()` |
@@ -25,3 +30,5 @@
 | `str_detect(s, "a")` | `_.s.str.contains("a")` |
 | `year(d)` | `_.d.dt.year()` |
 | RStudio Ctrl+Shift+M | [same shortcut](shortcuts.md) |
+
+`ncs` is `import narwhals.selectors as ncs`.

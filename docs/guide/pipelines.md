@@ -26,6 +26,18 @@ from tidypipe import pipe
 df >> pipe(pd.DataFrame.describe)
 ```
 
+### The `_` placeholder (magrittr `.`)
+
+A bare `_` in the arguments marks where the data goes, so it does not have to be the first argument. It also works inside a list, tuple or dict, and can appear more than once. When `_` appears anywhere, the data is not added as the first argument.
+
+```python
+2 >> pipe(pow, 10, _)  # pow(10, 2) -> 100
+df >> pipe(pd.concat, [history, _])  # pd.concat([history, df])
+df >> pipe(train, model=m, data=_)  # keyword argument
+```
+
+`_.col` (with an attribute) is still a column expression; only the bare `_` is the placeholder. `tap` supports the placeholder too.
+
 ## `tap`: side effects
 
 `tap(func)` runs `func(data)` and passes `data` through unchanged, like `%T>`:
