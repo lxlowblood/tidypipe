@@ -1,6 +1,6 @@
 [project]
 name = "tidypipe"
-version = "0.1.0"
+version = "0.2.0"
 description = "R style pipes and dplyr verbs for pandas, Polars and PySpark"
 readme = "README.md"
 authors = [{ name = "lxlowblood" }]

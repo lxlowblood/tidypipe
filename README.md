@@ -1,5 +1,12 @@
 # tidypipe
 
+[![PyPI](https://img.shields.io/pypi/v/tidypipe)](https://pypi.org/project/tidypipe/)
+[![Python](https://img.shields.io/pypi/pyversions/tidypipe)](https://pypi.org/project/tidypipe/)
+[![CI](https://github.com/lxlowblood/tidypipe/actions/workflows/ci.yml/badge.svg)](https://github.com/lxlowblood/tidypipe/actions/workflows/ci.yml)
+[![Docs](https://github.com/lxlowblood/tidypipe/actions/workflows/docs.yml/badge.svg)](https://lxlowblood.github.io/tidypipe/)
+[![Downloads](https://static.pepy.tech/badge/tidypipe/month)](https://pepy.tech/project/tidypipe)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 R style pipes (`%>%`) and dplyr verbs for Python. **One syntax, the same code on pandas, Polars and PySpark.**
 
 📖 Documentation: https://lxlowblood.github.io/tidypipe/
@@ -47,10 +54,15 @@ pip install "tidypipe[pandas]"
 | `ungroup()` | `ungroup()` |
 | `left_join(b, by = "k")` | `left_join(b, on="k")` |
 | `inner_join`, `full_join`, `anti_join` | same names |
+| `df %>% f(y, .)` | `df >> pipe(f, y, _)` |
+| `mutate(across(c(a, b), ~ .x * 2))` | `mutate(across(["a", "b"], lambda c: c * 2))` |
+| `summarise(across(where(is.numeric), list(min = min, max = max)))` | `summarize(across(ncs.numeric(), ["min", "max"]))` |
+| `pull(x)` | `pull("x")` |
+| `relocate(x, .after = y)` | `relocate("x", after="y")` |
 | `case_when(x > 1 ~ "a", TRUE ~ "b")` | `case_when((_.x > 1, "a"), default="b")` |
 | `ifelse(x > 1, "a", "b")` | `if_else(_.x > 1, "a", "b")` |
 
-`_.col`, `_["col with space"]` and `_("a", "b")` are [Narwhals expressions](https://narwhals-dev.github.io/narwhals/api-reference/expr/), so methods like `.mean()`, `.str.contains()` or `.dt.year()` work everywhere. `filter_` and `summarise` are aliases. Plain values in `mutate`, `select` and `summarize` keyword arguments are constants, so `mutate(source="crm")` adds a text column.
+`ncs` is `import narwhals.selectors as ncs`. `_.col`, `_["col with space"]` and `_("a", "b")` are [Narwhals expressions](https://narwhals-dev.github.io/narwhals/api-reference/expr/), so methods like `.mean()`, `.str.contains()` or `.dt.year()` work everywhere. `filter_` and `summarise` are aliases. Plain values in `mutate`, `select` and `summarize` keyword arguments are constants, so `mutate(source="crm")` adds a text column.
 
 ## Reusable pipelines
 
@@ -74,6 +86,14 @@ spark_out = sdf >> clean
 
 ```python
 words = "b,a,c" >> pipe(str.split, ",") >> pipe(sorted)  # ['a', 'b', 'c']
+```
+
+Like magrittr's `.`, a bare `_` in the arguments marks where the data goes (also inside a list, tuple or dict). Without `_`, the data is the first argument:
+
+```python
+2 >> pipe(pow, 10, _)                  # pow(10, 2) = 100
+df >> pipe(pd.concat, [history, _])    # pd.concat([history, df])
+df >> pipe(model.fit, X=_, y=labels)   # keyword works too
 ```
 
 ## Debugging

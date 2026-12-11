@@ -49,6 +49,16 @@ def _literals(named: dict[str, Any]) -> dict[str, nw.Expr]:
     return {name: to_expr(value) for name, value in named.items()}
 
 
+def _flat(items: Sequence[Any]) -> list[Any]:
+    out: list[Any] = []
+    for item in items:
+        if isinstance(item, list | tuple):
+            out.extend(_flat(cast("Sequence[Any]", item)))
+        else:
+            out.append(item)
+    return out
+
+
 def _over(exprs: Sequence[Any], keys: tuple[str, ...]) -> list[Any]:
     if not keys:
         return list(exprs)
@@ -68,9 +78,11 @@ def _verb(
     return Step(run, describe(name, args, kwargs))
 
 
-def select(*columns: str | nw.Expr, **named: nw.Expr) -> Step:
+def select(*columns: str | nw.Expr | Sequence[nw.Expr], **named: Any) -> Step:
     """Keep or compute columns, like ``dplyr::select`` / ``transmute``."""
-    return _verb("select", lambda f, k: (f.select(*k, *columns, **named), k), columns, named)
+    flat = _flat(columns)
+    literal = _literals(named)
+    return _verb("select", lambda f, k: (f.select(*k, *flat, **literal), k), columns, named)
 
 
 def filter(*predicates: nw.Expr) -> Step:
@@ -81,13 +93,17 @@ def filter(*predicates: nw.Expr) -> Step:
 filter_ = filter
 
 
-def mutate(*exprs: nw.Expr, **named: Any) -> Step:
-    """Add or replace columns. Plain values become constants; grouped frames use windows."""
+def mutate(*exprs: nw.Expr | Sequence[nw.Expr], **named: Any) -> Step:
+    """Add or replace columns. Plain values become constants; grouped frames use windows.
+
+    Positional arguments can be expressions or lists of them, such as ``across(...)``.
+    """
+    flat = _flat(exprs)
     literal = _literals(named)
 
     def body(f: Frame, k: tuple[str, ...]) -> tuple[Frame, tuple[str, ...]]:
         over_named = dict(zip(literal, _over(list(literal.values()), k), strict=True))
-        return f.with_columns(*_over(exprs, k), **over_named), k
+        return f.with_columns(*_over(flat, k), **over_named), k
 
     return _verb("mutate", body, exprs, named)
 
@@ -116,6 +132,50 @@ def slice_head(n: int = 5) -> Step:
     return _verb("slice_head", lambda f, k: (f.head(n), k), (n,))
 
 
+def relocate(*columns: str, before: str | None = None, after: str | None = None) -> Step:
+    """Move columns to the front, or next to another column, like ``dplyr::relocate``."""
+    if not columns:
+        raise ValueError("relocate needs at least one column")
+    if before is not None and after is not None:
+        raise ValueError("relocate takes before or after, not both")
+
+    def body(f: Frame, k: tuple[str, ...]) -> tuple[Frame, tuple[str, ...]]:
+        names = f.collect_schema().names()
+        missing = [c for c in (*columns, before, after) if c is not None and c not in names]
+        if missing:
+            raise KeyError(f"relocate: unknown column(s) {missing}")
+        anchor = before or after
+        if anchor in columns:
+            raise ValueError(f"relocate: anchor column {anchor!r} is also being moved")
+        rest = [c for c in names if c not in columns]
+        index = 0 if anchor is None else rest.index(anchor) + (after is not None)
+        return f.select(*rest[:index], *columns, *rest[index:]), k
+
+    kwargs = {key: v for key, v in (("before", before), ("after", after)) if v is not None}
+    return _verb("relocate", body, columns, kwargs)
+
+
+def pull(column: str | int = -1) -> Step:
+    """Extract one column as a native Series, like ``dplyr::pull``.
+
+    ``column`` is a name or a position (default: the last column). Lazy frames
+    (Polars LazyFrame, Spark) are collected first, to Polars if installed, else pandas.
+    """
+
+    def run(data: Any) -> Any:
+        frame, _keys = _unwrap(data)
+        names = frame.collect_schema().names()
+        name = names[column] if isinstance(column, int) else column
+        if name not in names:
+            raise KeyError(f"pull: unknown column {name!r}")
+        eager = frame.select(name)
+        if isinstance(eager, nw.LazyFrame):
+            eager = _collect(eager)
+        return eager.get_column(name).to_native()
+
+    return Step(run, describe("pull", (column,)))
+
+
 def group_by(*keys: str) -> Step:
     """Group rows. Following ``mutate``/``filter`` work per group; ``summarize`` collapses."""
     if not keys:
@@ -128,16 +188,21 @@ def ungroup() -> Step:
     return _verb("ungroup", lambda f, _k: (f, ()))
 
 
-def summarize(**aggregations: Any) -> Step:
-    """Collapse to one row per group (or one row overall when ungrouped)."""
+def summarize(*exprs: nw.Expr | Sequence[nw.Expr], **aggregations: Any) -> Step:
+    """Collapse to one row per group (or one row overall when ungrouped).
+
+    Positional arguments can be aggregation expressions or lists of them, such as
+    ``across(...)``.
+    """
+    flat = _flat(exprs)
     named = _literals(aggregations)
 
     def body(f: Frame, k: tuple[str, ...]) -> tuple[Frame, tuple[str, ...]]:
         if k:
-            return f.group_by(*k).agg(**named), ()
-        return f.select(**named), ()
+            return f.group_by(*k).agg(*flat, **named), ()
+        return f.select(*flat, **named), ()
 
-    return _verb("summarize", body, (), aggregations)
+    return _verb("summarize", body, exprs, aggregations)
 
 
 summarise = summarize
@@ -192,16 +257,19 @@ def anti_join(other: Any, on: str | Sequence[str] | None = None) -> Step:
     return join(other, on=on, how="anti")
 
 
+def _collect(frame: nw.LazyFrame[Any]) -> nw.DataFrame[Any]:
+    for backend in ("polars", "pandas"):
+        try:
+            return frame.collect(backend=backend)
+        except ModuleNotFoundError:
+            continue
+    return frame.collect()
+
+
 def _preview(frame: Frame, n: int) -> Any:
     if isinstance(frame, nw.DataFrame):
         return frame.head(n).to_native()
-    head = frame.head(n)
-    for backend in ("polars", "pandas"):
-        try:
-            return head.collect(backend=backend).to_native()
-        except ModuleNotFoundError:
-            continue
-    return head.collect().to_native()
+    return _collect(frame.head(n)).to_native()
 
 
 def _safe_print(text: str) -> None:

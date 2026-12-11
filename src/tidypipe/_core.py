@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from typing import Any
+from collections.abc import Callable, Iterable, Iterator
+from typing import Any, cast
+
+from ._expr import _
 
 
 class Step:
@@ -78,17 +80,54 @@ def _func_name(func: Callable[..., Any]) -> str:
     return str(getattr(func, "__qualname__", None) or func)
 
 
+def _has_placeholder(value: Any) -> bool:
+    if value is _:
+        return True
+    if isinstance(value, list | tuple):
+        return any(_has_placeholder(v) for v in cast("Iterable[Any]", value))
+    if isinstance(value, dict):
+        return any(_has_placeholder(v) for v in cast("dict[Any, Any]", value).values())
+    return False
+
+
+def _fill(value: Any, data: Any) -> Any:
+    if value is _:
+        return data
+    if isinstance(value, list | tuple):
+        items = [_fill(v, data) for v in cast("Iterable[Any]", value)]
+        return items if isinstance(value, list) else tuple(items)
+    if isinstance(value, dict):
+        return {k: _fill(v, data) for k, v in cast("dict[Any, Any]", value).items()}
+    return value
+
+
+def _caller(
+    func: Callable[..., Any], args: tuple[Any, ...], kwargs: dict[str, Any]
+) -> Callable[[Any], Any]:
+    if not _has_placeholder((args, kwargs)):
+        return lambda data: func(data, *args, **kwargs)
+    return lambda data: func(*_fill(args, data), **_fill(kwargs, data))
+
+
 def pipe(func: Callable[..., Any], *args: Any, **kwargs: Any) -> Step:
-    """Call ``func(data, *args, **kwargs)``. Works on any object, like ``%>%`` in R."""
+    """Call ``func(data, *args, **kwargs)``. Works on any object, like ``%>%`` in R.
+
+    Put ``_`` anywhere in the arguments (also inside a list, tuple or dict) to pass the
+    data there instead of first, like magrittr's ``.``: ``df >> pipe(pd.concat, [other, _])``.
+    """
     label = describe("pipe", args, kwargs, prefix=(_func_name(func),))
-    return Step(lambda data: func(data, *args, **kwargs), label)
+    return Step(_caller(func, args, kwargs), label)
 
 
 def tap(func: Callable[..., Any], *args: Any, **kwargs: Any) -> Step:
-    """Run ``func(data, ...)`` for its side effect and pass ``data`` through, like ``%T>``."""
+    """Run ``func(data, ...)`` for its side effect and pass ``data`` through, like ``%T>``.
+
+    Supports the ``_`` placeholder the same way as ``pipe``.
+    """
+    call = _caller(func, args, kwargs)
 
     def run(data: Any) -> Any:
-        func(data, *args, **kwargs)
+        call(data)
         return data
 
     return Step(run, describe("tap", args, kwargs, prefix=(_func_name(func),)))
